@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedAlert — Hospital Emergency System</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@400;500;600;700;800&display=swap');
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#050c17;--surface:#0a1628;--surface2:#0f1e35;--border:#162340;--border2:#1e2f4a;
+      --red:#e53e3e;--red-dim:rgba(229,62,62,.15);--red-border:rgba(229,62,62,.4);
+      --orange:#ed8936;--orange-dim:rgba(237,137,54,.12);--orange-border:rgba(237,137,54,.4);
+      --yellow:#d69e2e;--yellow-dim:rgba(214,158,46,.1);--yellow-border:rgba(214,158,46,.35);
+      --green:#38a169;--green-dim:rgba(56,161,105,.12);--green-border:rgba(56,161,105,.4);
+      --cyan:#00b5d8;--cyan-dim:rgba(0,181,216,.08);--cyan-border:rgba(0,181,216,.3);
+      --text:#e8f0fe;--text2:#8fa3bf;--text3:#4a6282;--text4:#2d4a6e;
+      --mono:'Space Mono',monospace;--sans:'Outfit',sans-serif;
+    }
+    html,body{height:100%;overflow:hidden}
+    body{font-family:var(--mono);background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+    .app{display:flex;flex-direction:column;height:100vh}
+
+    /* ─── TOP BAR ─────────────────────────────────────── */
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;z-index:10}
+    .logo-mark{width:30px;height:30px;background:linear-gradient(135deg,#e53e3e,#c53030);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;box-shadow:0 0 12px rgba(229,62,62,.4);animation:logoBeat 2s ease-in-out infinite}
+    @keyframes logoBeat{0%,100%{box-shadow:0 0 0 0 rgba(229,62,62,.5)}60%{box-shadow:0 0 0 8px rgba(229,62,62,0)}}
+    .logo-text{font-family:var(--sans);font-weight:800;font-size:14px;color:var(--text);letter-spacing:-.3px}
+    .logo-sub{font-size:9px;color:var(--text3);font-family:var(--mono);letter-spacing:.05em;margin-top:1px}
+    .topbar-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+    .chip{font-size:9px;font-family:var(--mono);padding:3px 8px;border-radius:5px;border:1px solid var(--border2);color:var(--text3)}
+    .chip-live{border-color:var(--green-border);color:#68d391;background:var(--green-dim)}
+    .chip-warn{border-color:var(--yellow-border);color:#f6e05e;background:var(--yellow-dim)}
+    .snd-btn{width:26px;height:26px;border:1px solid var(--border2);background:transparent;border-radius:6px;color:var(--text3);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+    .snd-btn:hover{border-color:var(--cyan-border);color:var(--cyan)}
+
+    /* ─── TABS ──────────────────────────────────────────── */
+    .tabs{background:var(--surface);border-bottom:1px solid var(--border);display:flex;flex-shrink:0}
+    .tab{flex:1;padding:9px 12px;font-size:10px;font-family:var(--mono);color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;text-align:center;white-space:nowrap;letter-spacing:.04em}
+    .tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+    .tab:hover:not(.active){color:var(--text2);border-bottom-color:var(--border2)}
+
+    /* ─── BACKEND STATUS ────────────────────────────────── */
+    .be-bar{padding:4px 16px;display:flex;align-items:center;gap:7px;font-size:9px;font-family:var(--mono);color:var(--text3);background:#040b15;border-bottom:1px solid var(--border);flex-shrink:0}
+    .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    .dot.online{background:var(--green);box-shadow:0 0 5px var(--green)}
+    .dot.offline{background:var(--red)}
+    .dot.checking{background:var(--yellow);animation:blink .9s ease-in-out infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+    /* ─── MAIN DASHBOARD ────────────────────────────────── */
+    .dashboard{display:flex;flex-direction:column;flex:1;overflow:hidden}
+    .dashboard.hidden{display:none}
+
+    /* stats row */
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 14px;flex-shrink:0}
+    .stat{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;display:flex;align-items:center;gap:8px;transition:border-color .3s}
+    .stat:hover{border-color:var(--border2)}
+    .stat-icon{font-size:13px;flex-shrink:0}
+    .stat-val{font-family:var(--sans);font-size:22px;font-weight:800;line-height:1;color:var(--text)}
+    .stat-lbl{font-size:8px;color:var(--text3);margin-top:2px;text-transform:uppercase;letter-spacing:.06em;font-family:var(--mono)}
+    .sv-red{color:var(--red)}.sv-orange{color:var(--orange)}.sv-green{color:var(--green)}.sv-cyan{color:var(--cyan)}
+
+    /* filters */
+    .filt-row{padding:0 14px 8px;display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0}
+    .fb{font-size:9px;padding:3px 9px;border-radius:5px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;font-family:var(--mono);transition:all .15s;letter-spacing:.04em}
+    .fb:hover{color:var(--text2);border-color:var(--text3)}
+    .fb.on{border-color:var(--cyan-border);background:var(--cyan-dim);color:var(--cyan)}
+    .sep{width:1px;background:var(--border);align-self:stretch;margin:0 2px}
+
+    /* alert feed */
+    .feed{flex:1;overflow-y:auto;padding:0 14px 14px;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+    .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;text-align:center;padding:40px}
+    .empty-icon{width:46px;height:46px;background:var(--surface2);border:1px solid var(--border);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px}
+
+    /* ─── ALERT CARD ────────────────────────────────────── */
+    .card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden;position:relative;animation:slideIn .35s cubic-bezier(.16,1,.3,1)}
+    @keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    .card.CRITICAL{border-color:var(--red-border);animation:slideIn .35s cubic-bezier(.16,1,.3,1),cPulse 2s ease-in-out infinite}
+    @keyframes cPulse{0%,100%{border-color:rgba(229,62,62,.4)}50%{border-color:var(--red);box-shadow:0 0 18px rgba(229,62,62,.12)}}
+    .card.HIGH{border-color:var(--orange-border)}
+    .card.MEDIUM{border-color:var(--yellow-border)}
+    .card.RESOLVED{border-color:var(--border);opacity:.55}
+    .card-stripe{position:absolute;left:0;top:0;bottom:0;width:3px}
+    .card-stripe.CRITICAL{background:var(--red)}.card-stripe.HIGH{background:var(--orange)}.card-stripe.MEDIUM{background:var(--yellow)}.card-stripe.RESOLVED{background:var(--green)}
+
+    /* card header — clickable to expand */
+    .card-hdr{padding:9px 11px 9px 15px;display:flex;align-items:flex-start;gap:9px;cursor:pointer;user-select:none}
+    .card-hdr:hover{background:rgba(255,255,255,.015)}
+    .card-emoji{font-size:14px;flex-shrink:0;margin-top:1px}
+    .card-meta{flex:1;min-width:0}
+    .badge-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:3px}
+    .badge{font-size:8px;font-weight:700;padding:2px 6px;border-radius:4px;font-family:var(--mono);letter-spacing:.04em}
+    .badge.CRITICAL{background:var(--red);color:#fff}
+    .badge.HIGH{background:var(--orange);color:#fff}
+    .badge.MEDIUM{background:var(--yellow);color:#0a0a0a}
+    .badge.RESOLVED{background:var(--green-dim);color:#68d391;border:1px solid var(--green-border)}
+    .badge.INCOMING{background:transparent;color:var(--text3);border:1px solid var(--border2)}
+    .badge.ACKNOWLEDGED{background:rgba(0,181,216,.12);color:var(--cyan);border:1px solid var(--cyan-border)}
+    .badge.PATIENT{background:rgba(107,70,193,.15);color:#b794f4;border:1px solid rgba(107,70,193,.4)}
+    .badge.STAFF{background:rgba(49,130,206,.12);color:#63b3ed;border:1px solid rgba(49,130,206,.35)}
+    .cat-txt{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+    .pulse-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);position:relative;margin-left:2px}
+    .pulse-dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:var(--red);animation:pdot 1.5s ease-in-out infinite;opacity:.7}
+    @keyframes pdot{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.4);opacity:0}}
+    .loc-time{display:flex;gap:10px;font-size:9px;color:var(--text3);font-family:var(--mono)}
+    .expand-arrow{font-size:10px;color:var(--text3);transition:transform .2s;flex-shrink:0;margin-top:2px}
+    .card.expanded .expand-arrow{transform:rotate(180deg)}
+
+    /* card body */
+    .card-body{overflow:hidden;max-height:0;transition:max-height .3s ease}
+    .card.expanded .card-body{max-height:800px}
+    .card-body-inner{border-top:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+    .card-scroll{flex:1;overflow-y:auto;padding:10px 11px 6px 15px;display:flex;flex-direction:column;gap:7px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;max-height:340px}
+    .card-footer{padding:7px 11px 10px 15px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex-shrink:0;background:var(--surface2)}
+    .sect-lbl{font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+    .action-box{background:var(--cyan-dim);border:1px solid var(--cyan-border);border-radius:7px;padding:7px 9px}
+    .action-text{font-size:10px;color:var(--cyan);font-family:var(--mono);line-height:1.45}
+    .info-box{background:var(--surface);border:1px solid var(--border2);border-radius:7px;padding:7px 9px}
+    .info-text{font-size:10px;color:var(--text2);font-family:var(--mono);line-height:1.5}
+    .info-text.italic{color:var(--text3);font-style:italic}
+    .meta-row{display:flex;gap:12px;font-size:9px;color:var(--text3);font-family:var(--mono);flex-wrap:wrap;align-items:center}
+    .c911{color:var(--red)}
+    .resolve-img{border-radius:6px;border:1px solid var(--green-border);max-width:100%;max-height:120px;object-fit:cover;display:block;margin-top:2px}
+    .act-row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+    .abtn{font-size:9px;padding:4px 10px;border-radius:6px;border:1px solid;background:transparent;cursor:pointer;font-family:var(--mono);transition:all .15s;letter-spacing:.03em}
+    .abtn.ack{border-color:rgba(99,179,237,.4);color:#63b3ed}
+    .abtn.ack:hover{background:rgba(99,179,237,.1)}
+    .abtn.resolve{border-color:var(--green-border);color:#68d391}
+    .abtn.resolve:hover{background:var(--green-dim)}
+    .abtn.triage{border-color:rgba(154,106,255,.5);color:#b794f4}
+    .abtn.triage:hover{background:rgba(154,106,255,.1)}
+    .abtn.triage.loading{opacity:.6;cursor:not-allowed}
+    .abtn.dismiss{border-color:rgba(229,62,62,.4);color:#fc8181}
+    .abtn.dismiss:hover{background:rgba(229,62,62,.1)}
+    .triage-panel{background:#0d1b35;border:1px solid rgba(154,106,255,.25);border-radius:8px;padding:12px 14px;font-size:11px;}
+    .triage-panel .tp-header{color:#b794f4;font-weight:700;font-size:10px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+    .triage-panel .tp-priority{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:10px;letter-spacing:.04em;margin-bottom:8px;}
+    .tp-priority.IMMEDIATE{background:rgba(229,62,62,.2);color:#fc8181;border:1px solid rgba(229,62,62,.4)}
+    .tp-priority.URGENT{background:rgba(237,137,54,.2);color:#f6ad55;border:1px solid rgba(237,137,54,.4)}
+    .tp-priority.DELAYED{background:rgba(214,158,46,.2);color:#faf089;border:1px solid rgba(214,158,46,.4)}
+    .tp-priority.MINOR{background:rgba(56,161,105,.2);color:#68d391;border:1px solid rgba(56,161,105,.4)}
+    .triage-panel .tp-sect{margin-bottom:7px;}
+    .triage-panel .tp-lbl{color:#4a6282;font-size:9px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;}
+    .triage-panel .tp-list{color:#8fa3bf;line-height:1.6;}
+    .triage-panel .tp-list li{margin-left:14px;}
+    .triage-panel .tp-warn{color:#fc8181;background:rgba(229,62,62,.08);border:1px solid rgba(229,62,62,.2);border-radius:5px;padding:5px 8px;margin-bottom:7px;}
+    .triage-panel .tp-notes{color:#8fa3bf;font-style:italic;border-top:1px solid rgba(255,255,255,.05);padding-top:7px;margin-top:2px;}
+    .triage-panel .tp-footer{color:#4a6282;font-size:9px;margin-top:7px;display:flex;gap:12px;}
+    .alert-id{margin-left:auto;font-size:9px;color:var(--text4);font-family:var(--mono)}
+
+    /* demo bar */
+    .demo-bar{background:#040b15;border-top:1px solid var(--border);padding:7px 14px;display:flex;gap:6px;align-items:center;flex-shrink:0;overflow-x:auto}
+    .demo-lbl{font-size:9px;color:var(--text3);white-space:nowrap;font-family:var(--mono)}
+    .dbtn{font-size:9px;padding:4px 10px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;font-family:var(--mono);transition:all .15s;white-space:nowrap}
+    .dbtn:hover{border-color:var(--text3);color:var(--text)}
+    .dbtn.cr{border-color:var(--red-border);color:#fc8181}
+    .dbtn.cr:hover{background:var(--red-dim)}
+    .dbtn.hi{border-color:var(--orange-border);color:#fbd38d}
+    .dbtn.hi:hover{background:var(--orange-dim)}
+    .dbtn.md{border-color:var(--yellow-border);color:#faf089}
+    .dbtn.md:hover{background:var(--yellow-dim)}
+
+    /* ─── PATIENT PORTAL ────────────────────────────────── */
+    .portal{display:none;flex-direction:column;flex:1;overflow:hidden}
+    .portal.active{display:flex}
+    .portal-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:11px}
+
+    /* registration section */
+    .reg-section{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px}
+    .reg-title{font-family:var(--sans);font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+    .reg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .reg-full{grid-column:1/-1}
+    .fl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;font-family:var(--mono)}
+    .inp{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:7px;padding:8px 10px;font-size:11px;color:var(--text);font-family:var(--mono);outline:none;transition:border-color .15s}
+    .inp:focus{border-color:var(--cyan-border)}
+    .inp::placeholder{color:var(--text4)}
+    .reg-btn{width:100%;padding:11px;background:linear-gradient(135deg,#2b4c7e,#1a365d);border:1px solid rgba(99,179,237,.3);border-radius:8px;color:#90cdf4;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;margin-top:4px}
+    .reg-btn:hover{background:linear-gradient(135deg,#3a5fa0,#2a4a7f);border-color:rgba(99,179,237,.5)}
+    .registered-card{background:var(--green-dim);border:1px solid var(--green-border);border-radius:9px;padding:12px;display:flex;align-items:center;gap:10px}
+    .reg-avatar{width:36px;height:36px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+    .reg-name{font-family:var(--sans);font-weight:600;font-size:13px;color:var(--text)}
+    .reg-email{font-size:10px;color:var(--text2);font-family:var(--mono);margin-top:2px}
+    .reg-ward{font-size:9px;color:var(--green);font-family:var(--mono);margin-top:3px;text-transform:uppercase;letter-spacing:.05em}
+    .logout-btn{margin-left:auto;font-size:9px;padding:3px 8px;border-radius:5px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;font-family:var(--mono);transition:all .15s}
+    .logout-btn:hover{border-color:var(--red-border);color:var(--red)}
+
+    /* emergency grid */
+    .emgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .em-btn{padding:10px 9px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);cursor:pointer;text-align:left;transition:all .15s}
+    .em-btn:hover{border-color:var(--border);background:rgba(255,255,255,.02)}
+    .em-btn.sel{border-color:var(--red-border);background:var(--red-dim)}
+    .em-ico{font-size:15px}.em-lbl{font-size:9px;color:var(--text2);font-family:var(--mono);display:block;margin-top:4px}
+    .textarea{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:7px;padding:8px 10px;font-size:11px;color:var(--text);font-family:var(--mono);outline:none;resize:none;transition:border-color .15s}
+    .textarea:focus{border-color:var(--cyan-border)}
+    .textarea::placeholder{color:var(--text4)}
+    .send-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--red),#c53030);border:none;border-radius:9px;color:#fff;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px}
+    .send-btn:hover:not(.loading){background:linear-gradient(135deg,#fc5c5c,var(--red))}
+    .send-btn.loading{background:#742a2a;cursor:not-allowed}
+
+    /* success screen */
+    .suc-screen{display:none;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:14px;padding:20px;text-align:center}
+    .suc-screen.active{display:flex}
+    .suc-ico{width:58px;height:58px;border-radius:50%;background:var(--green-dim);border:2px solid var(--green-border);display:flex;align-items:center;justify-content:center;font-size:26px}
+    .suc-title{font-family:var(--sans);font-size:20px;font-weight:800;color:#68d391}
+    .suc-card{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:left}
+    .suc-row{display:flex;justify-content:space-between;padding:3px 0;font-size:10px}
+    .sk{color:var(--text3)}.sv{color:var(--text2)}.sv-blue{color:#63b3ed}
+    .suc-note{color:var(--text2);font-size:10px;margin-top:7px;padding-top:7px;border-top:1px solid var(--border);line-height:1.5;font-family:var(--mono)}
+
+    /* ─── RESOLVE MODAL ─────────────────────────────────── */
+    .overlay{display:none;position:fixed;inset:0;background:rgba(3,8,20,.88);backdrop-filter:blur(5px);z-index:1000;align-items:center;justify-content:center;padding:20px}
+    .overlay.active{display:flex}
+    .modal{background:var(--surface2);border:1px solid var(--green-border);border-radius:13px;padding:22px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:13px;animation:mIn .3s cubic-bezier(.16,1,.3,1)}
+    @keyframes mIn{from{opacity:0;transform:scale(.93) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    .modal-title{font-family:var(--sans);font-size:15px;font-weight:700;color:#68d391;display:flex;align-items:center;gap:7px}
+    .modal-sub{font-size:10px;color:var(--text3);font-family:var(--mono);line-height:1.5}
+    .modal-ref{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:9px 11px;font-size:10px;color:var(--text3);font-family:var(--mono)}
+    .modal-ref strong{color:var(--text2)}
+    .up-zone{border:2px dashed var(--border2);border-radius:9px;padding:26px 14px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:var(--surface)}
+    .up-zone:hover,.up-zone.drag{border-color:var(--green-border);background:var(--green-dim)}
+    .up-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .up-ico{font-size:26px;margin-bottom:7px}
+    .up-lbl{font-size:11px;color:var(--text3);font-family:var(--mono)}
+    .up-hint{font-size:9px;color:var(--text4);margin-top:3px;font-family:var(--mono)}
+    .prev-wrap{display:none;position:relative;border-radius:7px;overflow:hidden;border:1px solid var(--green-border)}
+    .prev-wrap.active{display:block}
+    .prev-wrap img{width:100%;max-height:170px;object-fit:cover;display:block}
+    .prev-rm{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:5px;background:rgba(5,12,23,.85);border:1px solid var(--border2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px}
+    .up-prog{height:2px;background:var(--border);border-radius:2px;overflow:hidden;display:none}
+    .up-prog.active{display:block}
+    .prog-bar{height:100%;background:var(--green);border-radius:2px;width:0;transition:width .3s}
+    .modal-acts{display:flex;gap:7px}
+    .mcx{flex:1;padding:9px;border-radius:7px;border:1px solid var(--border2);background:transparent;color:var(--text3);font-family:var(--mono);font-size:11px;cursor:pointer;transition:all .15s}
+    .mcx:hover{border-color:var(--text3);color:var(--text2)}
+    .mcs{flex:2;padding:9px;border-radius:7px;border:none;background:var(--green);color:#fff;font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px}
+    .mcs:hover:not(:disabled){background:#48bb78}
+    .mcs:disabled{background:#1a3d2a;color:rgba(104,211,145,.4);cursor:not-allowed}
+    .mcs.loading{background:#1a3d2a;cursor:not-allowed}
+
+    /* ─── MANAGE GUESTS MODAL ───────────────────────────── */
+    .mg-overlay{display:none;position:fixed;inset:0;background:rgba(3,8,20,.92);backdrop-filter:blur(6px);z-index:2000;align-items:center;justify-content:center;padding:16px}
+    .mg-overlay.active{display:flex}
+    .mg-modal{background:var(--surface2);border:1px solid var(--border2);border-radius:14px;padding:0;width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;animation:mIn .3s cubic-bezier(.16,1,.3,1);overflow:hidden}
+    .mg-header{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+    .mg-title{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--cyan);flex:1}
+    .mg-close{width:26px;height:26px;border:1px solid var(--border2);border-radius:6px;background:transparent;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .15s}
+    .mg-close:hover{border-color:var(--red-border);color:var(--red)}
+    .mg-pw{padding:20px;display:flex;flex-direction:column;gap:10px}
+    .mg-pw-title{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--text);text-align:center}
+    .mg-pw-sub{font-size:10px;color:var(--text3);font-family:var(--mono);text-align:center;line-height:1.5}
+    .pw-inp{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:7px;padding:10px 12px;font-size:13px;color:var(--text);font-family:var(--mono);outline:none;text-align:center;letter-spacing:.2em;transition:border-color .15s}
+    .pw-inp:focus{border-color:var(--cyan-border)}
+    .pw-btn{padding:10px;border-radius:7px;border:none;background:var(--cyan);color:var(--bg);font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;width:100%;transition:all .15s}
+    .pw-btn:hover{background:#0dd6ff}
+    .pw-err{font-size:10px;color:var(--red);text-align:center;font-family:var(--mono);display:none}
+    .pw-err.show{display:block}
+    .mg-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .mg-summ{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .ms-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center}
+    .ms-val{font-family:var(--sans);font-size:20px;font-weight:800;margin-bottom:2px}
+    .ms-lbl{font-size:8px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
+    .mg-search{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:7px;padding:7px 10px;font-size:11px;color:var(--text);font-family:var(--mono);outline:none;transition:border-color .15s}
+    .mg-search:focus{border-color:var(--cyan-border)}
+    .mg-search::placeholder{color:var(--text4)}
+    .guest-row{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px}
+    .gr-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2b4c7e,#1a365d);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+    .gr-name{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--text)}
+    .gr-email{font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:1px}
+    .gr-ward{font-size:8px;color:var(--cyan);font-family:var(--mono);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+    .gr-stats{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+    .gr-stat{font-size:9px;padding:2px 7px;border-radius:4px;font-family:var(--mono)}
+    .gr-stat.em{background:var(--red-dim);color:#fc8181;border:1px solid var(--red-border)}
+    .gr-stat.rs{background:var(--green-dim);color:#68d391;border:1px solid var(--green-border)}
+    .gr-stat.reg{background:var(--cyan-dim);color:var(--cyan);border:1px solid var(--cyan-border)}
+    .dis-btn{margin-left:auto;font-size:9px;padding:4px 9px;border-radius:5px;border:1px solid var(--red-border);background:transparent;color:var(--red);cursor:pointer;font-family:var(--mono);transition:all .15s;white-space:nowrap}
+    .dis-btn:hover{background:var(--red-dim)}
+    .mg-empty{text-align:center;padding:30px;font-size:11px;color:var(--text3);font-family:var(--mono)}
+
+    /* ─── RESPONSIVE ────────────────────────────────────── */
+    @media(max-width:600px){
+      .stats{grid-template-columns:repeat(2,1fr)}
+      .logo-sub{display:none}
+      .emgrid{grid-template-columns:1fr 1fr}
+      .reg-grid{grid-template-columns:1fr}
+      .reg-full{grid-column:1}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo-mark">🏥</div>
+    <div>
+      <div class="logo-text">MedAlert</div>
+      <div class="logo-sub">Hospital Emergency Response System</div>
+    </div>
+    <div class="topbar-right">
+      <div class="chip" id="staff-chip">👥 <span id="staff-count">4</span> on duty</div>
+      <div class="chip chip-live" id="conn-chip">● LIVE</div>
+      <button class="snd-btn" id="snd-btn" onclick="toggleSound()" title="Toggle alerts sound">🔔</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" id="t-dashboard" onclick="switchTab('dashboard')">⬛ STAFF DASHBOARD</div>
+    <div class="tab" id="t-portal" onclick="switchTab('portal')">🏥 PATIENT PORTAL</div>
+    <div class="tab" id="t-manage" onclick="openManage()">🔒 MANAGE PATIENTS</div>
+  </div>
+
+  <!-- BACKEND STATUS -->
+  <div class="be-bar">
+    <span class="dot checking" id="be-dot"></span>
+    <span id="be-status">Connecting to server…</span>
+    <span style="margin-left:auto;color:var(--text4)">localhost:3000</span>
+  </div>
+
+  <!-- ════════ STAFF DASHBOARD ════════ -->
+  <div class="dashboard" id="dashboard-view">
+    <div class="stats">
+      <div class="stat"><span class="stat-icon">◉</span><div><div class="stat-val sv-cyan" id="s-active">0</div><div class="stat-lbl">Active</div></div></div>
+      <div class="stat"><span class="stat-icon">▲</span><div><div class="stat-val sv-red" id="s-critical">0</div><div class="stat-lbl">Critical</div></div></div>
+      <div class="stat"><span class="stat-icon">✓</span><div><div class="stat-val sv-green" id="s-resolved">0</div><div class="stat-lbl">Resolved</div></div></div>
+      <div class="stat"><span class="stat-icon">≡</span><div><div class="stat-val" id="s-total">0</div><div class="stat-lbl">Total</div></div></div>
+    </div>
+
+    <div class="filt-row">
+      <button class="fb on" onclick="setFiltSev(this,'ALL')">ALL</button>
+      <button class="fb" onclick="setFiltSev(this,'CRITICAL')">CRITICAL</button>
+      <button class="fb" onclick="setFiltSev(this,'HIGH')">HIGH</button>
+      <button class="fb" onclick="setFiltSev(this,'MEDIUM')">MEDIUM</button>
+      <div class="sep"></div>
+      <button class="fb on" onclick="setFiltStat(this,'ACTIVE')">ACTIVE</button>
+      <button class="fb" onclick="setFiltStat(this,'RESOLVED')">RESOLVED</button>
+    </div>
+
+    <div class="feed" id="feed">
+      <div class="empty-state" id="empty-st">
+        <div class="empty-icon">📡</div>
+        <div>
+          <div style="font-family:var(--sans);color:var(--text3);font-size:12px;font-weight:600">All Clear</div>
+          <div style="font-size:9px;color:var(--text4);font-family:var(--mono);margin-top:3px">No active alerts · System monitoring</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-bar">
+      <span class="demo-lbl">SIM:</span>
+      <button class="dbtn cr" onclick="addDemo('critical')">+ CRITICAL (Cardiac)</button>
+      <button class="dbtn hi" onclick="addDemo('high')">+ HIGH (Fire)</button>
+      <button class="dbtn md" onclick="addDemo('medium')">+ MEDIUM (Security)</button>
+      <button class="dbtn" onclick="clearResolved()" style="margin-left:auto">Clear resolved</button>
+    </div>
+  </div>
+
+  <!-- ════════ PATIENT PORTAL ════════ -->
+  <div class="portal" id="portal-view">
+    <div id="portal-form-wrap" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+      <div class="portal-body" id="portal-body">
+
+        <!-- registration / profile -->
+        <div class="reg-section" id="reg-section">
+          <div class="reg-title">🪪 Patient Registration</div>
+          <div id="reg-form">
+            <div class="reg-grid">
+              <div>
+                <div class="fl">Full Name</div>
+                <input class="inp" id="reg-name" placeholder="e.g. Ramesh Sharma">
+              </div>
+              <div>
+                <div class="fl">Ward / Bed No.</div>
+                <input class="inp" id="reg-ward" placeholder="e.g. Ward 3 Bed 12">
+              </div>
+              <div class="reg-full">
+                <div class="fl">Email Address (for alert notifications)</div>
+                <input class="inp" id="reg-email" type="email" placeholder="patient@email.com">
+              </div>
+            </div>
+            <button class="reg-btn" onclick="registerPatient()" style="margin-top:10px">✓ Register &amp; Enable Alerts</button>
+            <div style="text-align:center;font-size:9px;color:var(--text4);font-family:var(--mono);margin-top:6px">You'll receive email alerts for medical, fire, and security events</div>
+          </div>
+          <div id="reg-card" style="display:none"></div>
+        </div>
+
+        <!-- emergency header -->
+        <div style="text-align:center">
+          <div style="width:50px;height:50px;background:linear-gradient(135deg,var(--red),#c53030);border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 9px;box-shadow:0 0 18px rgba(229,62,62,.35);animation:logoBeat 2s ease-in-out infinite">🚨</div>
+          <div style="font-family:var(--sans);font-size:17px;font-weight:800;color:var(--text)">Emergency Report</div>
+          <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:4px">Medical team alerted within seconds. For life-threatening: call 112 immediately.</div>
+        </div>
+
+        <!-- quick select -->
+        <div>
+          <div class="fl">Quick Select Emergency Type</div>
+          <div class="emgrid">
+            <button class="em-btn" onclick="selEm(this,'I need urgent medical assistance — please send a doctor.')"><span class="em-ico">🫀</span><span class="em-lbl">Medical Emergency</span></button>
+            <button class="em-btn" onclick="selEm(this,'I can smell smoke or see fire — possible fire hazard.')"><span class="em-ico">🔥</span><span class="em-lbl">Fire / Smoke</span></button>
+            <button class="em-btn" onclick="selEm(this,'I feel unsafe — there is a threatening or aggressive person.')"><span class="em-ico">🛡️</span><span class="em-lbl">Security Threat</span></button>
+            <button class="em-btn" onclick="selEm(this,'I am trapped and cannot exit the room or area.')"><span class="em-ico">🚪</span><span class="em-lbl">Trapped / Stuck</span></button>
+            <button class="em-btn" onclick="selEm(this,'I need pain management or medication urgently.')"><span class="em-ico">💊</span><span class="em-lbl">Pain / Medication</span></button>
+            <button class="em-btn" onclick="selEm(this,'There is a slip, fall or injury — I need immediate assistance.')"><span class="em-ico">🩹</span><span class="em-lbl">Fall / Injury</span></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="fl">📍 Ward / Location</div>
+          <input class="inp" id="p-ward" placeholder="e.g. Ward 3, Bed 12 / ICU / Corridor B">
+        </div>
+        <div>
+          <div class="fl">⚠ Describe the emergency</div>
+          <textarea class="textarea" id="p-msg" rows="3" placeholder="Describe what is happening in as much detail as possible…"></textarea>
+        </div>
+        <button class="send-btn" id="send-btn" onclick="submitEmergency()">🚨 Send Emergency Alert</button>
+        <div style="text-align:center;font-size:9px;color:var(--text4);font-family:var(--mono)">Medical staff + registered patients with matching alerts will be notified</div>
+      </div>
+    </div>
+
+    <!-- success screen -->
+    <div class="suc-screen" id="suc-screen">
+      <div class="suc-ico">✓</div>
+      <div class="suc-title">Alert Received</div>
+      <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">Medical team is responding. Stay calm.</div>
+      <div class="suc-card" id="suc-details"></div>
+      <button class="dbtn" onclick="resetPortal()" style="width:100%;padding:9px">Submit another alert</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════ RESOLVE MODAL ════════ -->
+<div class="overlay" id="resolve-overlay">
+  <div class="modal">
+    <div class="modal-title">🟢 Resolve Alert</div>
+    <div class="modal-sub">Upload a verification photo confirming the situation has been handled. This will be logged and emailed to all staff.</div>
+    <div class="modal-ref" id="modal-ref">Alert: —</div>
+    <div class="up-zone" id="up-zone" ondragover="onDrag(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)">
+      <input type="file" accept="image/*" id="photo-inp" onchange="onFileSelect(event)">
+      <div class="up-ico">📷</div>
+      <div class="up-lbl">Tap or drag photo here</div>
+      <div class="up-hint">JPG · PNG · WEBP · max 8MB</div>
+    </div>
+    <div class="prev-wrap" id="prev-wrap">
+      <img id="prev-img" src="" alt="Preview">
+      <button class="prev-rm" onclick="rmPhoto()">✕</button>
+    </div>
+    <div class="up-prog" id="up-prog"><div class="prog-bar" id="prog-bar"></div></div>
+    <div class="modal-acts">
+      <button class="mcx" onclick="closeResolve()">Cancel</button>
+      <button class="mcs" id="mcs-btn" onclick="submitResolve()" disabled>📤 Submit &amp; Resolve</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ MANAGE PATIENTS MODAL ════════ -->
+
+<div class="overlay" id="dismiss-overlay" style="z-index:1100">
+  <div class="modal" style="border-color:var(--red-border)">
+    <div class="modal-title" style="color:#fc8181">🗑 Dismiss Alert</div>
+    <div class="modal-sub">This will permanently remove the alert. Enter staff password to confirm this alert is a false alarm.</div>
+    <div class="modal-ref" id="dismiss-ref">Alert: —</div>
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <div style="font-size:9px;color:var(--text3);font-family:var(--mono)">STAFF PASSWORD</div>
+      <input id="dismiss-pw" type="password" placeholder="Enter password…"
+        style="padding:9px 11px;border-radius:7px;border:1px solid var(--red-border);background:var(--surface);color:var(--text);font-family:var(--mono);font-size:12px;outline:none"
+        onkeydown="if(event.key==='Enter')confirmDismiss()">
+      <div id="dismiss-err" style="font-size:9px;color:#fc8181;font-family:var(--mono);display:none">❌ Incorrect password</div>
+    </div>
+    <div class="modal-acts">
+      <button class="mcx" onclick="closeDismiss()">Cancel</button>
+      <button onclick="confirmDismiss()"
+        style="flex:1;padding:9px;border-radius:7px;border:1px solid var(--red-border);background:var(--red-dim);color:#fc8181;font-family:var(--mono);font-size:11px;font-weight:700;cursor:pointer">
+        🗑 Confirm Dismiss
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="mg-overlay" id="mg-overlay">
+  <div class="mg-modal">
+    <div class="mg-header">
+      <div style="font-size:16px">🔒</div>
+      <div class="mg-title">Patient Management</div>
+      <button class="mg-close" onclick="closeMg()">✕</button>
+    </div>
+    <!-- password gate -->
+    <div id="mg-pw-gate" class="mg-pw">
+      <div class="mg-pw-title">Staff Access Required</div>
+      <div class="mg-pw-sub">Enter the staff management password to access patient records and discharge options.</div>
+      <input class="pw-inp" id="pw-inp" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPw()">
+      <button class="pw-btn" onclick="checkPw()">Unlock →</button>
+      <div class="pw-err" id="pw-err">Incorrect password. Please try again.</div>
+    </div>
+    <!-- patient list (shown after unlock) -->
+    <div id="mg-content" style="display:none;flex:1;overflow:hidden;flex-direction:column">
+      <div class="mg-body">
+        <div class="mg-summ" id="mg-summ"></div>
+        <div style="font-size:9px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em">Registered Patients</div>
+        <input class="mg-search" id="mg-search" placeholder="Search by name or ward…" oninput="renderGuestList()">
+        <div id="mg-guest-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const API = window.location.origin + '/api';  
+const STAFF_PW = 'admin1234'; 
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let alerts = [];
+let guests = []; // registered patients
+let filtSev = 'ALL';
+let filtStat = 'ACTIVE';
+let soundOn = true;
+let pendingId = null;
+let selFile = null;
+let backendOnline = false;
+let pollInterval = null;
+let currentPatient = null; // registered patient session
+let mgUnlocked = false;
+
+// ─── DEMO SCENARIOS ───────────────────────────────────────────────────────────
+const DEMOS = {
+  critical:{sev:'CRITICAL',cat:'CARDIAC',emoji:'🫀',loc:'ICU — Bed 4',raw:'Patient is unresponsive, no pulse detected.',summary:'Unresponsive patient with absent pulse reported in ICU Bed 4.',action:'Code Blue: Dispatch resuscitation team to ICU Bed 4 immediately. Initiate CPR protocol.',eta:2,ems:true,conf:.97},
+  high:{sev:'HIGH',cat:'FIRE',emoji:'🔥',loc:'Floor 3 — North Stairwell',raw:'I can smell smoke near the stairwell on floor 3.',summary:'Smoke odor reported near north stairwell. Possible fire in the building.',action:'Dispatch safety team to Floor 3 North Stairwell. Activate fire suppression protocol.',eta:4,ems:false,conf:.91},
+  medium:{sev:'MEDIUM',cat:'SECURITY',emoji:'🛡️',loc:'Reception — Ground Floor',raw:'Aggressive visitor is threatening staff at reception.',summary:'Aggressive individual threatening staff at ground floor reception.',action:'Security to reception immediately. Contact police if situation escalates.',eta:5,ems:false,conf:.88}
+};
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function uid(){return Math.random().toString(36).slice(2,10).toUpperCase()}
+function now(){return new Date().toLocaleTimeString('en-US',{hour12:false})}
+
+// ─── BACKEND ─────────────────────────────────────────────────────────────────
+async function checkBackend(){
+  try{
+    const r = await fetch(`${API}/alerts`,{signal:AbortSignal.timeout(2500)});
+    if(r.ok){
+      if(!backendOnline){
+        backendOnline = true;
+        document.getElementById('be-dot').className = 'dot online';
+        document.getElementById('be-status').textContent = 'Backend connected · Emails active · Polling every 5s';
+        startPolling();
+        // Also fetch guests
+        fetchGuests();
+      }
+      return true;
+    }
+  }catch(e){}
+  backendOnline = false;
+  document.getElementById('be-dot').className = 'dot offline';
+  document.getElementById('be-status').textContent = 'Backend offline — demo mode (no emails sent)';
+  if(pollInterval){clearInterval(pollInterval);pollInterval=null;}
+  return false;
+}
+
+function startPolling(){
+  if(pollInterval) return;
+  pollInterval = setInterval(()=>{fetchAlerts();fetchGuests();}, 5000);
+  fetchAlerts();
+}
+
+async function fetchAlerts(){
+  try{
+    const r = await fetch(`${API}/alerts`,{signal:AbortSignal.timeout(3000)});
+    if(!r.ok) return;
+    const data = await r.json();
+    const serverIds = new Set(data.map(a=>a.id));
+    const localOnly = alerts.filter(a=>!serverIds.has(a.id));
+    alerts = [...data, ...localOnly];
+    renderAlerts(); updateStats();
+  }catch(e){}
+}
+
+async function fetchGuests(){
+  if(!backendOnline) return;
+  try{
+    const r = await fetch(`${API}/guests`,{signal:AbortSignal.timeout(3000)});
+    if(!r.ok) return;
+    guests = await r.json();
+  }catch(e){}
+}
+
+// ─── ALERT ACTIONS ────────────────────────────────────────────────────────────
+async function addDemo(type){
+  const s = DEMOS[type];
+  const a = {id:uid(), time:now(), status:'INCOMING', ...s, fromPatient:false};
+  alerts.unshift(a);
+  renderAlerts(); updateStats();
+  if(soundOn) playSound(s.sev);
+  if(backendOnline){
+    try{await fetch(`${API}/alert`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});}catch(e){}
+  }
+}
+
+async function acknowledge(id){
+  const a = alerts.find(x=>x.id===id);
+  if(!a) return;
+  a.status = 'ACKNOWLEDGED';
+  renderAlerts(); updateStats();
+  if(backendOnline){
+    try{await fetch(`${API}/alert/${id}/acknowledge`,{method:'PATCH'});}catch(e){}
+  }
+}
+
+function openResolve(id){
+  const a = alerts.find(x=>x.id===id);
+  if(!a) return;
+  pendingId = id; selFile = null;
+  document.getElementById('modal-ref').innerHTML = `<strong>${a.sev}</strong> · ${a.cat} · ${a.loc} · ID: ${a.id}`;
+  document.getElementById('prev-wrap').classList.remove('active');
+  document.getElementById('up-zone').style.display = '';
+  document.getElementById('mcs-btn').disabled = true;
+  document.getElementById('up-prog').classList.remove('active');
+  document.getElementById('prog-bar').style.width = '0';
+  document.getElementById('photo-inp').value = '';
+  document.getElementById('resolve-overlay').classList.add('active');
+}
+
+function closeResolve(){
+  document.getElementById('resolve-overlay').classList.remove('active');
+  pendingId = null; selFile = null;
+}
+
+function onFileSelect(e){const f=e.target.files[0];if(f)setFile(f);}
+function onDrag(e){e.preventDefault();document.getElementById('up-zone').classList.add('drag')}
+function onDragLeave(){document.getElementById('up-zone').classList.remove('drag')}
+function onDrop(e){
+  e.preventDefault();document.getElementById('up-zone').classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/')) setFile(f);
+}
+function setFile(f){
+  selFile=f;
+  const r=new FileReader();
+  r.onload=ev=>{
+    document.getElementById('prev-img').src=ev.target.result;
+    document.getElementById('prev-wrap').classList.add('active');
+    document.getElementById('up-zone').style.display='none';
+    document.getElementById('mcs-btn').disabled=false;
+  };
+  r.readAsDataURL(f);
+}
+function rmPhoto(){
+  selFile=null;
+  document.getElementById('prev-wrap').classList.remove('active');
+  document.getElementById('up-zone').style.display='';
+  document.getElementById('mcs-btn').disabled=true;
+  document.getElementById('photo-inp').value='';
+}
+
+async function submitResolve(){
+  if(!pendingId||!selFile) return;
+  const btn = document.getElementById('mcs-btn');
+  btn.classList.add('loading'); btn.textContent='⏳ Submitting…';
+  const prog = document.getElementById('up-prog');
+  const bar = document.getElementById('prog-bar');
+  prog.classList.add('active');
+  let pct=0;
+  const tk = setInterval(()=>{pct=Math.min(pct+8,85);bar.style.width=pct+'%'},120);
+  let photoUrl = null;
+  if(backendOnline){
+    try{
+      const fd=new FormData(); fd.append('photo',selFile);
+      const r=await fetch(`${API}/alert/${pendingId}/resolve`,{method:'POST',body:fd});
+      if(r.ok){const d=await r.json();photoUrl=d.photoUrl}
+    }catch(e){console.warn('Resolve API failed')}
+  }
+  const a = alerts.find(x=>x.id===pendingId);
+  if(a){
+    a.status='RESOLVED'; a.resolvedAt=now();
+    a.photoUrl = photoUrl || URL.createObjectURL(selFile);
+  }
+  clearInterval(tk); bar.style.width='100%';
+  setTimeout(()=>{renderAlerts();updateStats();closeResolve();if(soundOn)playResolveSound();btn.classList.remove('loading');btn.textContent='📤 Submit & Resolve';},350);
+}
+
+async function clearResolved(){
+  alerts = alerts.filter(a=>a.status!=='RESOLVED');
+  renderAlerts(); updateStats();
+  if(backendOnline){
+    try{await fetch(`${API}/alerts/resolved`,{method:'DELETE'});}catch(e){}
+  }
+}
+
+// ─── RENDERING ────────────────────────────────────────────────────────────────
+function updateStats(){
+  const active = alerts.filter(a=>a.status!=='RESOLVED').length;
+  const crit = alerts.filter(a=>a.sev==='CRITICAL'&&a.status!=='RESOLVED').length;
+  const res = alerts.filter(a=>a.status==='RESOLVED').length;
+  document.getElementById('s-active').textContent = active;
+  document.getElementById('s-critical').textContent = crit;
+  document.getElementById('s-resolved').textContent = res;
+  document.getElementById('s-total').textContent = alerts.length;
+}
+
+// ── UI state maps — survive renderAlerts() redraws ───────────────────────────
+const expandedCards = new Set();   // ids of expanded cards
+const triageOpen    = new Set();   // ids where triage panel is visible
+const triageData    = {};          // id → triage result object
+
+function renderAlerts(){
+  const feed = document.getElementById('feed');
+  const visible = alerts.filter(a=>{
+    const sm = filtSev==='ALL' || a.sev===filtSev;
+    const ss = filtStat==='ACTIVE' ? a.status!=='RESOLVED' : a.status==='RESOLVED';
+    return sm && ss;
+  });
+  const empty = document.getElementById('empty-st');
+  if(visible.length===0){empty.style.display='flex';feed.querySelectorAll('.card').forEach(c=>c.remove());return;}
+  empty.style.display='none';
+  const needed = new Set(visible.map(a=>a.id));
+  feed.querySelectorAll('.card').forEach(c=>{if(!needed.has(c.dataset.id))c.remove()});
+  visible.forEach((a,idx)=>{
+    let card = feed.querySelector('[data-id="'+a.id+'"]');
+    if(!card){
+      card = document.createElement('div');
+      card.dataset.id = a.id;
+      feed.insertBefore(card, feed.children[idx]);
+    }
+    // Always re-apply classes and innerHTML so status changes show
+    card.className = 'card '+a.sev+(a.status==='RESOLVED'?' RESOLVED':'')+(expandedCards.has(a.id)?' expanded':'');
+    card.innerHTML = buildCard(a);
+  });
+}
+
+function buildCard(a){
+  const isRes = a.status==='RESOLVED';
+  const statusBadge = isRes
+    ? '<span class="badge RESOLVED">RESOLVED</span>'
+    : `<span class="badge ${a.status}">${a.status}</span>`;
+  const srcBadge = a.fromPatient
+    ? '<span class="badge PATIENT">🏥 PATIENT</span>'
+    : '<span class="badge STAFF">STAFF</span>';
+  const pulse = a.sev==='CRITICAL'&&!isRes ? '<span class="pulse-dot"></span>' : '';
+
+  let actBtns = '';
+  if(!isRes){
+    if(a.status==='INCOMING') actBtns += `<button class="abtn ack" onclick="acknowledge('${a.id}')">✓ Acknowledge</button>`;
+    actBtns += `<button class="abtn resolve" onclick="openResolve('${a.id}')">📷 Resolve</button>`;
+    const triageLoading = triageData[a.id] === 'loading';
+    const triageReady   = triageData[a.id] && triageData[a.id] !== 'loading';
+    const triageShowing = triageOpen.has(a.id);
+    let triageBtnLabel  = triageLoading ? '⏳ Analysing…' : triageReady ? (triageShowing ? '✕ Close Triage' : '🤖 AI Triage') : '🤖 AI Triage';
+    actBtns += `<button class="abtn triage${triageLoading?' loading':''}" onclick="handleTriageClick('${a.id}')">${triageBtnLabel}</button>`;
+    actBtns += `<button class="abtn dismiss" onclick="openDismiss('${a.id}')">🗑 Dismiss</button>`;
+  }
+
+  const resolveImg = isRes && a.photoUrl
+    ? `<div><div class="sect-lbl">Resolution Photo</div><img class="resolve-img" src="${a.photoUrl}" alt="Resolution"></div>`
+    : '';
+
+  // Only render triage panel if open
+  const triagePanel = (triageOpen.has(a.id) && triageData[a.id] && triageData[a.id]!=='loading')
+    ? buildTriagePanel(triageData[a.id]) : '';
+
+  return `
+    <div class="card-stripe ${isRes?'RESOLVED':a.sev}"></div>
+    <div class="card-hdr" onclick="toggleCard('${a.id}')">
+      <div class="card-emoji">${a.emoji}</div>
+      <div class="card-meta">
+        <div class="badge-row">
+          <span class="badge ${a.sev}">${a.sev}</span>
+          <span class="cat-txt">${a.cat}</span>
+          ${srcBadge}${pulse}${statusBadge}
+        </div>
+        <div class="loc-time">
+          <span>📍 ${a.loc}</span>
+          <span>🕐 ${a.time}</span>
+        </div>
+      </div>
+      <span class="expand-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="card-body-inner">
+        <div class="card-scroll">
+          <div class="action-box">
+            <div class="sect-lbl">⚡ Immediate Action</div>
+            <div class="action-text">${a.action}</div>
+          </div>
+          <div class="info-box">
+            <div class="sect-lbl">Situation Summary</div>
+            <div class="info-text">${a.summary}</div>
+          </div>
+          <div class="info-box">
+            <div class="sect-lbl">Patient / Caller Message</div>
+            <div class="info-text italic">"${a.raw}"</div>
+          </div>
+          ${resolveImg}
+          ${triagePanel}
+          <div class="meta-row">
+            <span>Est. response: ${a.eta}m</span>
+            <span>Confidence: ${Math.round(a.conf*100)}%</span>
+            ${isRes&&a.resolvedAt?`<span>Resolved: ${a.resolvedAt}</span>`:''}
+            ${a.ems?`<span class="c911">📞 CALL 112</span>`:''}
+          </div>
+        </div>
+        <div class="card-footer">
+          ${actBtns}
+          <span class="alert-id" style="margin-left:auto">ID: ${a.id}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+
+// ── DISMISS ───────────────────────────────────────────────────────────────────
+let pendingDismissId = null;
+
+function openDismiss(id){
+  const a = alerts.find(x=>x.id===id);
+  if(!a) return;
+  pendingDismissId = id;
+  document.getElementById('dismiss-ref').innerHTML = `<strong>${a.sev}</strong> · ${a.cat} · ${a.loc} · ID: ${a.id}`;
+  document.getElementById('dismiss-pw').value = '';
+  document.getElementById('dismiss-err').style.display = 'none';
+  document.getElementById('dismiss-overlay').classList.add('active');
+  setTimeout(()=>document.getElementById('dismiss-pw').focus(), 100);
+}
+
+function closeDismiss(){
+  document.getElementById('dismiss-overlay').classList.remove('active');
+  pendingDismissId = null;
+}
+
+async function confirmDismiss(){
+  const pw = document.getElementById('dismiss-pw').value;
+  const err = document.getElementById('dismiss-err');
+  // Check password — matches STAFF_PASSWORD env var value
+  if(pw !== 'admin1234'){
+    err.style.display = 'block';
+    document.getElementById('dismiss-pw').value = '';
+    document.getElementById('dismiss-pw').focus();
+    return;
+  }
+  err.style.display = 'none';
+  if(!pendingDismissId) return;
+  const id = pendingDismissId;
+  // Remove from local state
+  alerts = alerts.filter(a=>a.id!==id);
+  expandedCards.delete(id);
+  triageOpen.delete(id);
+  delete triageData[id];
+  renderAlerts(); updateStats();
+  closeDismiss();
+  // Tell backend to delete (reuse resolved delete or a direct call)
+  if(backendOnline){
+    try{ await fetch(`${API}/alert/${id}/dismiss`,{method:'DELETE'}); }catch(e){}
+  }
+}
+
+// Toggle expand — uses persistent Set, not DOM class check
+function toggleCard(id){
+  if(expandedCards.has(id)) expandedCards.delete(id);
+  else expandedCards.add(id);
+  const card = document.querySelector('[data-id="'+id+'"]');
+  if(card) card.classList.toggle('expanded', expandedCards.has(id));
+}
+
+// AI Triage button click — fetch if needed, then toggle visibility
+async function handleTriageClick(id){
+  // If already showing → close
+  if(triageOpen.has(id)){
+    triageOpen.delete(id);
+    renderAlerts();
+    return;
+  }
+  // If result cached → just open
+  if(triageData[id] && triageData[id]!=='loading'){
+    triageOpen.add(id);
+    renderAlerts();
+    return;
+  }
+  // Fetch from backend / demo fallback
+  triageData[id] = 'loading';
+  renderAlerts();
+  const a = alerts.find(x=>x.id===id);
+  if(!a){ delete triageData[id]; renderAlerts(); return; }
+
+  if(backendOnline){
+    try{
+      const r = await fetch(`${API}/alert/${id}/triage`,{method:'POST'});
+      if(r.ok){
+        const d = await r.json();
+        triageData[id] = d.triage;
+        triageOpen.add(id);
+        renderAlerts();
+        return;
+      }
+    }catch(e){ console.warn('Triage API failed, using demo fallback'); }
+  }
+
+  // Demo fallback
+  triageData[id] = {
+    triagePriority: a.sev==='CRITICAL'?'IMMEDIATE':a.sev==='HIGH'?'URGENT':'DELAYED',
+    immediateActions:['Dispatch nearest available team','Prepare relevant equipment','Notify attending physician'],
+    requiredPersonnel:['Emergency Nurse','Attending Doctor'],
+    equipmentNeeded:['First aid kit','Monitoring equipment'],
+    warningFlags: a.ems?['EMS assistance required — call 112 immediately']:[],
+    estimatedStabilizationTime: a.eta+'-'+(Number(a.eta)+5)+' minutes',
+    aiConfidence:'MEDIUM',
+    notes:'(Demo mode — connect backend for live Gemini analysis)'
+  };
+  triageOpen.add(id);
+  renderAlerts();
+}
+
+function buildTriagePanel(t){
+  if(!t) return '';
+  const warnHtml = t.warningFlags && t.warningFlags.length
+    ? `<div class="tp-warn">⚠️ ${t.warningFlags.join(' · ')}</div>` : '';
+  const list = arr => `<ul class="tp-list">${arr.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  return `
+    <div class="triage-panel">
+      <div class="tp-header">🤖 Gemini AI Triage Plan</div>
+      <span class="tp-priority ${t.triagePriority}">${t.triagePriority}</span>
+      ${warnHtml}
+      <div class="tp-sect"><div class="tp-lbl">⚡ Immediate Actions</div>${list(t.immediateActions)}</div>
+      <div class="tp-sect"><div class="tp-lbl">👥 Required Personnel</div>${list(t.requiredPersonnel)}</div>
+      <div class="tp-sect"><div class="tp-lbl">🩺 Equipment Needed</div>${list(t.equipmentNeeded)}</div>
+      ${t.notes?`<div class="tp-notes">${t.notes}</div>`:''}
+      <div class="tp-footer">
+        <span>Est. stabilization: ${t.estimatedStabilizationTime}</span>
+        <span>AI confidence: ${t.aiConfidence}</span>
+      </div>
+    </div>`;
+}
+
+// ─── FILTERS ─────────────────────────────────────────────────────────────────
+function setFiltSev(el,val){
+  filtSev=val;
+  document.querySelectorAll('.filt-row .fb').forEach(b=>{if(['ALL','CRITICAL','HIGH','MEDIUM'].includes(b.textContent))b.classList.remove('on')});
+  el.classList.add('on'); renderAlerts();
+}
+function setFiltStat(el,val){
+  filtStat=val;
+  document.querySelectorAll('.filt-row .fb').forEach(b=>{if(['ACTIVE','RESOLVED'].includes(b.textContent))b.classList.remove('on')});
+  el.classList.add('on'); renderAlerts();
+}
+
+// ─── TAB SWITCH ──────────────────────────────────────────────────────────────
+function switchTab(tab){
+  document.getElementById('t-dashboard').classList.toggle('active', tab==='dashboard');
+  document.getElementById('t-portal').classList.toggle('active', tab==='portal');
+  document.getElementById('dashboard-view').classList.toggle('hidden', tab!=='dashboard');
+  const pv = document.getElementById('portal-view');
+  pv.style.display = tab==='portal' ? 'flex' : 'none';
+  if(tab==='portal'){pv.style.flexDirection='column';pv.style.flex='1';}
+}
+
+function openManage(){
+  mgUnlocked = false;
+  document.getElementById('mg-pw-gate').style.display='flex';
+  document.getElementById('mg-content').style.display='none';
+  document.getElementById('pw-inp').value='';
+  document.getElementById('pw-err').classList.remove('show');
+  document.getElementById('mg-overlay').classList.add('active');
+}
+function closeMg(){document.getElementById('mg-overlay').classList.remove('active');}
+
+function checkPw(){
+  const pw = document.getElementById('pw-inp').value;
+  if(pw === STAFF_PW){
+    mgUnlocked = true;
+    document.getElementById('mg-pw-gate').style.display='none';
+    document.getElementById('mg-content').style.display='flex';
+    renderGuestList();
+  }else{
+    document.getElementById('pw-err').classList.add('show');
+    document.getElementById('pw-inp').value='';
+    document.getElementById('pw-inp').focus();
+  }
+}
+
+// ─── PATIENT REGISTRATION ─────────────────────────────────────────────────────
+function registerPatient(){
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const ward = document.getElementById('reg-ward').value.trim();
+  if(!name){alert('Please enter your full name.');return;}
+  if(!email||!/\S+@\S+\.\S+/.test(email)){alert('Please enter a valid email address.');return;}
+  const patient = {id:uid(), name, email, ward:ward||'General Ward', registeredAt:now(), alerts:[]};
+  currentPatient = patient;
+  // Auto-fill ward
+  document.getElementById('p-ward').value = ward || '';
+  if(backendOnline){
+    fetch(`${API}/guest/register`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(patient)})
+      .then(()=>fetchGuests()).catch(()=>{});
+  }else{
+    guests.push(patient);
+  }
+  renderRegCard();
+}
+
+function renderRegCard(){
+  if(!currentPatient) return;
+  document.getElementById('reg-form').style.display='none';
+  document.getElementById('reg-card').style.display='block';
+  document.getElementById('reg-card').innerHTML=`
+    <div class="registered-card">
+      <div class="reg-avatar">👤</div>
+      <div>
+        <div class="reg-name">${currentPatient.name}</div>
+        <div class="reg-email">${currentPatient.email}</div>
+        <div class="reg-ward">📍 ${currentPatient.ward}</div>
+      </div>
+      <button class="logout-btn" onclick="unregisterSelf()">Sign Out</button>
+    </div>`;
+}
+
+function unregisterSelf(){
+  currentPatient = null;
+  document.getElementById('reg-form').style.display='block';
+  document.getElementById('reg-card').style.display='none';
+  document.getElementById('reg-form').innerHTML = document.getElementById('reg-form').innerHTML; // reset
+}
+
+// ─── PATIENT EMERGENCY SUBMIT ─────────────────────────────────────────────────
+let selEmMsg = '';
+function selEm(btn, msg){
+  document.querySelectorAll('.em-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel'); selEmMsg = msg;
+  document.getElementById('p-msg').value = msg;
+}
+
+async function submitEmergency(){
+  const msg = document.getElementById('p-msg').value.trim() || selEmMsg;
+  const wardLoc = document.getElementById('p-ward').value.trim();
+  if(!msg){alert('Please describe your emergency.');return;}
+  if(!wardLoc){alert('Please enter your ward or location.');return;}
+
+  const btn = document.getElementById('send-btn');
+  btn.textContent = '⏳ Alerting medical team…'; btn.classList.add('loading');
+
+  const isCard = /heart|cardiac|chest|breath|collapse|pulse|unresponsive/i.test(msg);
+  const isMed = /medical|doctor|pain|medication|fall|injury|bleed|unconscious/i.test(msg);
+  const isFire = /fire|smoke|flame|burn/i.test(msg);
+  const isSec = /threat|assault|steal|suspicious|unsafe|aggressive/i.test(msg);
+  const isTrapped = /trap|stuck|cannot (get out|exit)/i.test(msg);
+  const cat = isCard?'CARDIAC':isMed?'MEDICAL':isFire?'FIRE':isSec?'SECURITY':isTrapped?'SAFETY':'GENERAL';
+  const sev = (isCard||isFire)?'CRITICAL':isMed?'HIGH':'MEDIUM';
+  const emoji = isCard?'🫀':isMed?'🏥':isFire?'🔥':isSec?'🛡️':isTrapped?'🚪':'⚠️';
+  const id = uid();
+
+  const alertData = {
+    id, time:now(), status:'INCOMING',
+    sev, cat, emoji, loc:wardLoc, raw:msg, fromPatient:true,
+    patientName: currentPatient?.name || 'Anonymous',
+    patientEmail: currentPatient?.email || null,
+    summary:`Patient-reported ${cat.toLowerCase()} emergency at ${wardLoc}.`,
+    action:`Dispatch ${cat==='CARDIAC'?'resuscitation':cat==='FIRE'?'safety':cat==='SECURITY'?'security':'medical'} team to ${wardLoc} immediately.`,
+    eta:sev==='CRITICAL'?2:sev==='HIGH'?4:6,
+    ems: sev==='CRITICAL',
+    conf:.89
+  };
+
+  await new Promise(r=>setTimeout(r,1600));
+  alerts.unshift(alertData);
+  updateStats();
+  if(soundOn) playSound(sev);
+
+  if(backendOnline){
+    try{
+      await fetch(`${API}/alert`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(alertData)});
+    }catch(e){}
+  }
+
+  document.getElementById('suc-details').innerHTML = `
+    <div class="suc-row"><span class="sk">Alert ID</span><span class="sv">${id}</span></div>
+    <div class="suc-row"><span class="sk">Type</span><span class="sv sv-blue">${cat}</span></div>
+    <div class="suc-row"><span class="sk">Severity</span><span class="sv">${sev}</span></div>
+    <div class="suc-row"><span class="sk">Location</span><span class="sv">${wardLoc}</span></div>
+    ${currentPatient?`<div class="suc-row"><span class="sk">Patient</span><span class="sv">${currentPatient.name}</span></div>`:''}
+    <div class="suc-note">${backendOnline?'✅ Medical staff email alerts sent. ':'📵 Demo mode — no emails sent. '}Stay calm. Help is on the way.</div>`;
+
+  document.getElementById('portal-body').style.display = 'none';
+  document.getElementById('suc-screen').classList.add('active');
+}
+
+function resetPortal(){
+  document.getElementById('portal-body').style.display='flex';
+  document.getElementById('portal-body').style.flexDirection='column';
+  document.getElementById('suc-screen').classList.remove('active');
+  document.getElementById('send-btn').textContent='🚨 Send Emergency Alert';
+  document.getElementById('send-btn').classList.remove('loading');
+  document.getElementById('p-msg').value='';
+  document.getElementById('p-ward').value=currentPatient?.ward||'';
+  document.querySelectorAll('.em-btn').forEach(b=>b.classList.remove('sel'));
+  selEmMsg='';
+}
+
+// ─── MANAGE PATIENTS ──────────────────────────────────────────────────────────
+function renderGuestList(){
+  if(!mgUnlocked) return;
+  const q = (document.getElementById('mg-search')||{value:''}).value.toLowerCase();
+  const list = document.getElementById('mg-guest-list');
+
+  // Summary stats
+  const totalEm = alerts.filter(a=>a.fromPatient).length;
+  const totalRes = alerts.filter(a=>a.fromPatient&&a.status==='RESOLVED').length;
+  document.getElementById('mg-summ').innerHTML=`
+    <div class="ms-card"><div class="ms-val sv-cyan">${guests.length}</div><div class="ms-lbl">Registered</div></div>
+    <div class="ms-card"><div class="ms-val sv-red">${totalEm}</div><div class="ms-lbl">Total Alerts</div></div>
+    <div class="ms-card"><div class="ms-val sv-green">${totalRes}</div><div class="ms-lbl">Resolved</div></div>`;
+
+  const filtered = guests.filter(g=>
+    g.name.toLowerCase().includes(q) || (g.ward||'').toLowerCase().includes(q)
+  );
+
+  if(filtered.length===0){
+    list.innerHTML='<div class="mg-empty">No patients registered yet.</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(g=>{
+    const gAlerts = alerts.filter(a=>a.patientEmail===g.email||a.patientName===g.name);
+    const gRes = gAlerts.filter(a=>a.status==='RESOLVED').length;
+    return `
+      <div class="guest-row" id="gr-${g.id}">
+        <div class="gr-avatar">👤</div>
+        <div style="flex:1;min-width:0">
+          <div class="gr-name">${g.name}</div>
+          <div class="gr-email">${g.email}</div>
+          <div class="gr-ward">📍 ${g.ward}</div>
+          <div class="gr-stats">
+            <span class="gr-stat em">🚨 ${gAlerts.length} alert${gAlerts.length!==1?'s':''}</span>
+            <span class="gr-stat rs">✓ ${gRes} resolved</span>
+            <span class="gr-stat reg">Since ${g.registeredAt||'--:--'}</span>
+          </div>
+        </div>
+        <button class="dis-btn" onclick="dischargePatient('${g.id}')">Discharge</button>
+      </div>`;
+  }).join('');
+}
+
+async function dischargePatient(id){
+  const g = guests.find(x=>x.id===id);
+  if(!g) return;
+  if(!confirm(`Discharge ${g.name} and remove their registration?\n\nThis cannot be undone.`)) return;
+  guests = guests.filter(x=>x.id!==id);
+  if(currentPatient && currentPatient.id===id){
+    currentPatient=null;
+    document.getElementById('reg-form').style.display='block';
+    document.getElementById('reg-card').style.display='none';
+  }
+  if(backendOnline){
+    try{await fetch(`${API}/guest/${id}`,{method:'DELETE'});}catch(e){}
+  }
+  renderGuestList();
+}
+
+// ─── SOUND ────────────────────────────────────────────────────────────────────
+function playSound(sev){
+  try{
+    const ctx = new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator(), g=ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    const freqs={CRITICAL:[880,660,880],HIGH:[660,550],MEDIUM:[440]};
+    let t=ctx.currentTime;
+    (freqs[sev]||[440]).forEach((f,i)=>osc.frequency.setValueAtTime(f,t+i*.15));
+    g.gain.setValueAtTime(.25,t); g.gain.exponentialRampToValueAtTime(.001,t+.5);
+    osc.start(t); osc.stop(t+.5);
+  }catch(e){}
+}
+function playResolveSound(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.connect(g);g.connect(ctx.destination);
+    osc.frequency.setValueAtTime(440,ctx.currentTime);
+    osc.frequency.setValueAtTime(660,ctx.currentTime+.1);
+    g.gain.setValueAtTime(.2,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.4);
+    osc.start(ctx.currentTime);osc.stop(ctx.currentTime+.4);
+  }catch(e){}
+}
+function toggleSound(){soundOn=!soundOn;document.getElementById('snd-btn').textContent=soundOn?'🔔':'🔕';}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.getElementById('portal-view').style.display='none';
+checkBackend();
+setInterval(checkBackend,12000);
+</script>
+</body>
+</html>

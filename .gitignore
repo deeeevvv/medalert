@@ -1,0 +1,22 @@
+# ─── Secrets — NEVER commit these ───────────────────────────────────────────
+.env
+.env.local
+.env.production
+
+# ─── Database ─────────────────────────────────────────────────────────────────
+medalert.db
+medalert.db-shm
+medalert.db-wal
+
+# ─── Uploaded resolution photos ───────────────────────────────────────────────
+uploads/
+
+# ─── Node ─────────────────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+
+# ─── OS / Editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
