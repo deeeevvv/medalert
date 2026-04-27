@@ -66,7 +66,7 @@ Open **http://localhost:3000** in your browser.
 4. Build command: `npm install`
 5. Start command: `npm start`
 
-> **Note:** Render's free tier spins down after inactivity. For a persistent SQLite DB, add a Render Disk mounted at `/opt/render/project/src` or switch to a hosted DB.
+Tech Stack used -> Node.js, Express, SQL, Gemini API, Gmail SMTP. 
 
 ---
 
